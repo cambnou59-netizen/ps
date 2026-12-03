@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>إدارة البلايستيشن</title>
 <style>
 :root{--bg:#fff;--card:#f5f6f8;--tx:#1b1f27;--mu:#6b7280;--bd:#e2e5ea;--ac:#2563eb;--ok:#16a34a;--no:#dc2626;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -1509,6 +1513,7 @@ function cSave(){var cfg=cParse(g('cfg').value),e=g('cem').value.trim(),p=g('cpw
  location.reload()}
 function cOff(){try{firebase.auth().signOut()}catch(e){}localStorage.removeItem(CK);location.reload()}
 
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')==0)navigator.serviceWorker.register('sw.js').catch(function(){});
 window.onload=function(){load();applyCfg();render();setInterval(tick,1000);setInterval(rtick,10000);cinit()}
 </script>
 </body>
