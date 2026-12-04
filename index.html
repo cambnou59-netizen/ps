@@ -109,7 +109,9 @@ body.hasbg .top{background:color-mix(in srgb,var(--bg) 78%,transparent);padding:
     <button class="menubtn" onclick="dr(1)">☰ القائمة</button>
   </div>
 </div>
+<div id="qsum" style="display:none;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 14px;margin-bottom:10px"></div>
 <div class="grid" id="grid"></div>
+<div id="cbanner" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:40;background:var(--no);color:#fff;text-align:center;padding:8px 10px;font-size:13px;font-weight:bold"></div>
 
 <div class="drwbg" id="drwbg" onclick="dr(0)"></div>
 <div class="drw" id="drw">
@@ -132,6 +134,7 @@ body.hasbg .top{background:color-mix(in srgb,var(--bg) 78%,transparent);padding:
   <hr>
   <div class="grp">النظام</div>
   <button class="mi" onclick="mn(gateSet)">⚙️ الإعدادات</button>
+  <button class="mi" onclick="mn(gateBk)">🗄️ النسخ الاحتياطية</button>
   <button class="mi" onclick="mn(cDlg)">☁️ المزامنة أونلاين</button>
   <button class="mi" id="thb" onclick="togTheme();dr(0)">🌙 دارك</button>
 </div>
@@ -980,7 +983,7 @@ function endDo(){
   sh.forEach(function(x){x.total=shTot(x.no)});
   var f=S.log[0].at;
   S.hist.push({day:dkey(f),start:f,end:Date.now(),total:sumOf(S.log),count:S.log.length,log:S.log,shifts:sh});
-  S.log=[];S.shifts=[];S.curShift=1;save();sum();
+  S.log=[];S.shifts=[];S.curShift=1;save();sum();cBackup('end-day');
   show('<h2>✅ تم</h2><div>اليوم اتحفظ في الهيستوري، ويوم جديد بدأ.</div><div style="display:flex;gap:8px;margin-top:12px"><button class="p" style="flex:1" onclick="openHist()">📚 الهيستوري</button><button onclick="hide()">إغلاق</button></div>')}
 /* الهيستوري فيها إيرادات، فبتتفتح بكلمة سر */
 function gateHist(){gate('hist',openHist,hide)}
@@ -1203,7 +1206,7 @@ function bgDef(){S.cfg.bgMode='default';S.cfg.bgImg='';save();applyBg();var st=g
 function clrBg(){S.cfg.bgMode='none';S.cfg.bgImg='';save();applyBg();var st=g('bgst');if(st)st.textContent=bgLabel()}
 function bk(){readSet();dl('ps-backup.json',JSON.stringify(S),'application/json')}
 function imp(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);if(!o.devices)throw 1;S=o;norm();save();applyCfg();hide();render()}catch(e){alert('الملف ده مش نسخة احتياطية صحيحة.')}};r.readAsText(f)}
-function rst(){readSet();gate('reset',function(){if(confirm('هل أنت تأكد من مسح كافة البيانات وإعادة التطبيق للحالة الافتراضية؟')){localStorage.removeItem(KEY);load();save();applyCfg();hide();render()}})}
+function rst(){readSet();gate('reset',function(){if(confirm('هل أنت تأكد من مسح كافة البيانات وإعادة التطبيق للحالة الافتراضية؟')){cBackup('pre-reset');localStorage.removeItem(KEY);load();save();applyCfg();hide();render()}})}
 function openManualLog() {
   var devOptions = '<option value="">— بدون جهاز —</option>' + S.devices.map(function(d){
     return '<option value="' + esc(d.name) + '">' + esc(d.name) + '</option>';
@@ -1458,14 +1461,17 @@ function mlClose(id){if(mlInv){mlInv=0;stop(id,_stMs)}else hide()}
 
 
 /* ===== مزامنة أونلاين (Firebase Realtime Database) ===== */
-var CK='psm_cloud',CL=null,CREF=null,CID=Math.random().toString(36).slice(2),cTmr=null,cPend=null,cOn=false,cSt='off',cErr='';
+var CK='psm_cloud',CL=null,CREF=null,CID=Math.random().toString(36).slice(2),cTmr=null,cPend=null,cOn=false,cSt='off',cErr='',cWas=false,cLastT=0;
 var FBV='10.12.2';
 var DEFCFG={apiKey:'AIzaSyBOqt8sEyAbT-Q6x54CJBDyN2jQOZf6jCk',authDomain:'camp-nou-ab102.firebaseapp.com',databaseURL:'https://camp-nou-ab102-default-rtdb.firebaseio.com',projectId:'camp-nou-ab102',storageBucket:'camp-nou-ab102.firebasestorage.app',messagingSenderId:'505051530901',appId:'1:505051530901:web:50419687f69e2783fd7d9c'};
 function cget(){try{return JSON.parse(localStorage.getItem(CK))||null}catch(e){return null}}
 function cro(){return !!(CL&&CL.mode=='view')}
 function cbadge(){var b=g('cbadge');if(!b)return;if(!CL){b.style.display='none';return}
  var t=cSt=='ok'?(cOn?'☁️ متصل':'⚠️ أوفلاين'):cSt=='login'?'🔑 سجّل دخول':cSt=='err'?'⚠️ خطأ مزامنة':'☁️ جاري الاتصال...';
- if(cro())t='👁 مشاهدة فقط · '+t;b.textContent=t;b.style.display='block';b.style.color=(cSt=='ok'&&cOn)?'var(--ok)':'var(--no)'}
+ if(cro())t='👁 مشاهدة فقط · '+t;b.textContent=t;b.style.display='block';b.style.color=(cSt=='ok'&&cOn)?'var(--ok)':'var(--no)';
+ var bn=g('cbanner');if(bn){var off=(cSt=='ok'&&!cOn&&cWas)||cSt=='err';bn.style.display=off?'block':'none';
+  bn.textContent=cSt=='err'?'⚠️ مشكلة في المزامنة: '+(cErr||''):'⚠️ مفيش اتصال بالنت — '+(cro()?'اللي قدامك ممكن يكون قديم':'التغييرات بتتحفظ على الجهاز وهتتزامن لما النت يرجع')}
+ qsum()}
 function ldjs(a){return a.reduce(function(p,n){return p.then(function(){return new Promise(function(res,rej){var s=document.createElement('script');s.src='https://www.gstatic.com/firebasejs/'+FBV+'/firebase-'+n+'-compat.js';s.onload=res;s.onerror=function(){rej(new Error('تعذر تحميل Firebase'))};document.head.appendChild(s)})})},Promise.resolve())}
 function cinit(){CL=cget();cbadge();if(!CL||!CL.cfg)return;
  ldjs(['app','auth','database']).then(function(){
@@ -1477,8 +1483,8 @@ function cinit(){CL=cget();cbadge();if(!CL||!CL.cfg)return;
     else cDlg()}})
  }).catch(function(e){cSt='err';cErr=e.message;cbadge()})}
 function cstart(){var db=firebase.database();CREF=db.ref('psm/state');
- db.ref('.info/connected').on('value',function(s){cOn=!!s.val();cbadge()});
- CREF.on('value',function(s){cSt='ok';cbadge();var v=s.val();
+ db.ref('.info/connected').on('value',function(s){cOn=!!s.val();if(cOn)cWas=true;cbadge()});
+ CREF.on('value',function(s){cSt='ok';cbadge();var v=s.val();if(v&&v.t)cLastT=v.t;
   if(!v||!v.j){if(!cro())cpush(1);return}
   if(v.by==CID)return;
   var lt=+localStorage.getItem('psm_ts')||0;
@@ -1514,7 +1520,56 @@ function cSave(){var cfg=cParse(g('cfg').value),e=g('cem').value.trim(),p=g('cpw
 function cOff(){try{firebase.auth().signOut()}catch(e){}localStorage.removeItem(CK);location.reload()}
 
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')==0)navigator.serviceWorker.register('sw.js').catch(function(){});
-window.onload=function(){load();applyCfg();render();setInterval(tick,1000);setInterval(rtick,10000);cinit()}
+/* ===== نسخ احتياطي واسترجاع ===== */
+var BKMAX=14;
+function bkKey(){var d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())}
+function cBackup(why,cb){
+ if(!CREF||cro()||!cOn){if(cb)cb(false);return}
+ var db=firebase.database(),k=bkKey(),j=JSON.stringify(S),up={};
+ up['bk/'+k]=j;up['bkmeta/'+k]={t:Date.now(),r:why,sz:Math.round(j.length/1024),days:(S.hist||[]).length};
+ db.ref('psm').update(up).then(function(){return db.ref('psm/bkmeta').once('value')}).then(function(s){
+  var ks=Object.keys(s.val()||{}).sort(),ex=ks.slice(0,Math.max(0,ks.length-BKMAX)),rm={};
+  ex.forEach(function(x){rm['bk/'+x]=null;rm['bkmeta/'+x]=null});
+  return ex.length?db.ref('psm').update(rm):0}).then(function(){if(cb)cb(true)}).catch(function(){if(cb)cb(false)})}
+function gateBk(){gate('reset',cBkDlg,hide)}
+function cBkDlg(){var ro=cro();
+ show('<h2>🗄️ النسخ الاحتياطية</h2><div id="bkst" class="st" style="margin-bottom:8px">جاري التحميل...</div><div id="bkl"></div>'
+ +'<div class="acts" style="margin-top:10px">'+(ro?'':'<button class="p" onclick="bkNow()">💾 نسخة الآن</button>')+'<button onclick="bkDown()">⬇️ تحميل على جهازي</button>'
+ +(ro?'':'<button onclick="g(\'bkf\').click()">📂 استعادة من ملف</button>')+'<button onclick="hide()">إغلاق</button></div>'
+ +'<input type="file" id="bkf" accept=".json,application/json" style="display:none" onchange="bkFile(this)">');
+ if(!CREF){g('bkst').textContent='المزامنة مش مفعّلة. تقدر تحمّل نسخة على جهازك.';return}
+ firebase.database().ref('psm/bkmeta').once('value').then(function(s){
+  if(!g('bkst'))return;
+  var v=s.val()||{},ks=Object.keys(v).sort().reverse(),W={'end-day':'إنهاء يوم','manual':'يدوي','pre-reset':'قبل مسح','pre-restore':'قبل استرجاع'};
+  g('bkst').textContent=ks.length?'آخر '+ks.length+' نسخة (بتتعمل تلقائياً عند إنهاء اليوم):':'لسه مفيش نسخ. أول نسخة هتتعمل عند إنهاء اليوم أو بزرار "نسخة الآن".';
+  g('bkl').innerHTML=ks.map(function(k){var m=v[k];return '<div class="row" style="align-items:center;gap:6px"><span>'+new Date(m.t).toLocaleString('ar-EG')+' <span class="st">· '+(W[m.r]||m.r)+' · '+m.days+' يوم · '+m.sz+'KB</span></span>'+(ro?'':'<button onclick="bkRestore(\''+k+'\')">استرجاع</button>')+'</div>'}).join('')
+ }).catch(function(e){if(g('bkst'))g('bkst').textContent='تعذر قراءة النسخ: '+e.message})}
+function bkNow(){g('bkst').textContent='جاري عمل النسخة...';cBackup('manual',function(ok){if(!ok)alert('تعذر عمل النسخة، تأكد من الاتصال.');cBkDlg()})}
+function bkApply(o){if(!o||!o.devices||!o.menu){alert('الملف ده مش نسخة صالحة.');return}
+ cBackup('pre-restore');S=o;norm();save();applyCfg();render();hide();alert('تم الاسترجاع ✅')}
+function bkRestore(k){if(!confirm('هترجّع كل البيانات للنسخة دي؟ هتتعمل نسخة من الحالة الحالية الأول.'))return;
+ firebase.database().ref('psm/bk/'+k).once('value').then(function(s){var j=s.val();if(!j)throw 0;bkApply(JSON.parse(j))}).catch(function(){alert('تعذر قراءة النسخة.')})}
+function bkDown(){var b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(b);a.download='ps-backup-'+bkKey().slice(0,8)+'.json';document.body.appendChild(a);a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
+function bkFile(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();
+ r.onload=function(){var o;try{o=JSON.parse(r.result)}catch(e){alert('الملف مش صالح.');return}
+  if(confirm('هترجّع كل البيانات من الملف ده؟ هتتعمل نسخة من الحالة الحالية الأول.'))bkApply(o)};r.readAsText(f)}
+
+/* ===== ملخص سريع (وضع المشاهدة) ===== */
+function ago(t){if(!t)return '—';var s=Math.max(0,Math.round((Date.now()-t)/1000));
+ return s<60?'منذ '+s+' ثانية':s<3600?'منذ '+Math.round(s/60)+' دقيقة':s<86400?'منذ '+Math.round(s/3600)+' ساعة':'منذ '+Math.round(s/86400)+' يوم'}
+function qsum(){var e=g('qsum');if(!e)return;if(!cro()||!S||!S.devices){e.style.display='none';return}
+ var run=[],live=0,cu=C();
+ S.devices.forEach(function(d){if(d.start>0){var el=nw(d)-d.start,c=timeCost(d,el)+drinksCost(d);run.push('<div class="row" style="padding:2px 0"><span>🎮 '+esc(d.name)+' <span class="st" style="direction:ltr;display:inline-block">'+fmt(el)+'</span></span><b>'+c+' '+cu+'</b></div>');live+=c}});
+ var cl=sumOf(S.log||[]);
+ e.style.display='block';
+ e.innerHTML='<div class="row"><span>💰 إيراد اليوم لحد دلوقتي</span><b style="font-size:1.3em;color:var(--ok)">'+(cl+live)+' '+cu+'</b></div>'
+  +'<div class="st" style="display:flex;justify-content:space-between"><span>مقفول: '+cl+' '+cu+'</span><span>شغال حالياً: '+live+' '+cu+'</span></div>'
+  +(run.length?'<div style="margin-top:6px;border-top:1px dashed var(--bd);padding-top:6px">'+run.join('')+'</div>':'<div class="st" style="margin-top:6px">مفيش أجهزة شغالة دلوقتي</div>')
+  +'<div class="st" style="margin-top:6px">آخر تغيير في المحل '+ago(cLastT)+(cSt=='ok'&&cOn?'':' · ⚠️ مفيش اتصال')+'</div>'}
+
+window.onload=function(){load();applyCfg();render();setInterval(tick,1000);setInterval(rtick,10000);cinit();setInterval(qsum,1000)}
 </script>
 </body>
 </html>
