@@ -98,6 +98,14 @@ body.hasbg .top{background:color-mix(in srgb,var(--bg) 78%,transparent);padding:
 .xw .bigtot{margin-top:4px;padding:6px 0}
 .xw .xa{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
 @media (max-width:760px){.box.wide{display:block;overflow:auto}.xw{display:block}.xw>div{overflow:visible;margin-bottom:10px}.xl{grid-template-columns:1fr}}
+
+#undobar button{flex:none}
+body.priv .box:not(:has(.bigtot)) .row>:last-child,
+body.priv .box:not(:has(.bigtot)) td:not(:first-child),
+body.priv .box:not(:has(.bigtot)) .rpt,
+body.priv #qsum .row>b,body.priv #qsum .rpt,body.priv #qsum .st>span{filter:blur(8px);user-select:none}
+.bar7{display:flex;align-items:flex-end;gap:6px;direction:ltr}
+.bar7>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -106,9 +114,11 @@ body.hasbg .top{background:color-mix(in srgb,var(--bg) 78%,transparent);padding:
   <div class="acts">
     <button class="g" onclick="extraStart()">🥤 مشاريب خارجية</button>
     <button onclick="openLog()">📋 سجل اليوم</button>
+    <button onclick="togPriv()" id="privb" title="وضع الخصوصية">🙈</button>
     <button class="menubtn" onclick="dr(1)">☰ القائمة</button>
   </div>
 </div>
+<div id="undobar" style="display:none;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--no);border-radius:12px;padding:8px 12px;margin-bottom:10px"></div>
 <div id="qsum" style="display:none;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 14px;margin-bottom:10px"></div>
 <div class="grid" id="grid"></div>
 <div id="cbanner" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:40;background:var(--no);color:#fff;text-align:center;padding:8px 10px;font-size:13px;font-weight:bold"></div>
@@ -127,13 +137,16 @@ body.hasbg .top{background:color-mix(in srgb,var(--bg) 78%,transparent);padding:
   <button class="mi" onclick="mn(gateRev)">💰 إيراد اليوم</button>
   <button class="mi" onclick="mn(gateMonthRev)">📅 إيراد الشهر</button>
   <button class="mi" onclick="mn(gateExp)">💸 المصروفات</button>
+  <button class="mi" onclick="mn(gateReports)">📊 التقارير</button>
   <button class="mi" onclick="mn(gateHist)">📚 الهيستوري</button>
   <button class="mi" onclick="mn(gateDebts)">📝 الديون</button>
   <button class="mi" onclick="mn(gateFridge)">🧊 مخزون التلاجة</button>
   <button class="mi" onclick="mn(gateStock)">📦 المخزون</button>
+  <button class="mi" onclick="mn(gatePurch)">🛒 المشتريات وأسعار الشراء</button>
   <hr>
   <div class="grp">النظام</div>
   <button class="mi" onclick="mn(gateSet)">⚙️ الإعدادات</button>
+  <button class="mi" onclick="mn(togPriv)">🙈 وضع الخصوصية</button>
   <button class="mi" onclick="mn(gateBk)">🗄️ النسخ الاحتياطية</button>
   <button class="mi" onclick="mn(cDlg)">☁️ المزامنة أونلاين</button>
   <button class="mi" id="thb" onclick="togTheme();dr(0)">🌙 دارك</button>
@@ -365,7 +378,7 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').re
 function C(){return S.cfg.cur}
 function defCfg(){return{title:'🎮 إدارة البلايستيشن',cur:'ج',theme:'auto',fs:100,round:1,min:0,sound:1,snd:0,cardOp:25,repeat:20,deflim:0,resWarn:10,rAuto:1,fsName:17,fsTime:30,fsText:16,bName:1,bTime:0,bText:0,cu:false,c:{ac:'#2563eb',ok:'#16a34a',no:'#dc2626',bg:'#f4f5f7',card:'#ffffff',tx:'#1b1f27'}}}
 function norm(){var D=defCfg();S.cfg=Object.assign({},D,S.cfg||{});S.cfg.c=Object.assign({},D.c,S.cfg.c||{});S.log=S.log||[];if(!S.mig1){S.devices.forEach(function(d){if(!d.rate2)d.rate2=50});S.mig1=1}S.hist=S.hist||[];S.menu=S.menu||[];if(!S.xmenu)S.xmenu=S.menu.map(function(m){return{n:m.n,p:m.p}});S.debts=S.debts||[];S.shifts=S.shifts||[];S.curShift=S.curShift||1;if(S.cfg.bgImg&&!S.cfg.bgMode)S.cfg.bgMode='legacy';if(!S.mig2){S.cfg.cardOp=25;S.mig2=1}
-S.stk=S.stk||[];S.exp=S.exp||[];
+S.stk=S.stk||[];S.exp=S.exp||[];S.cost=S.cost||{};S.purch=S.purch||[];
 if(!S.mig3){S.menu.forEach(function(m){if(typeof m.stock==='number'){var id=Math.max.apply(null,S.stk.map(function(x){return x.id}).concat([0]))+1;S.stk.push({id:id,n:m.n,q:m.stock,u:m.unit||'عدد'});m.rc=[{s:id,q:1}]}delete m.stock;delete m.unit});
 S.xmenu.forEach(function(x){var mm=S.menu.filter(function(m){return m.n==x.n&&m.rc})[0];if(mm&&!x.rc)x.rc=mm.rc.map(function(r){return{s:r.s,q:r.q}})});S.mig3=1}
 if(!S.cfg.pwOn)S.cfg.pwOn=S.cfg.lock?{set:1}:{}}
@@ -508,8 +521,9 @@ function done(id, ms, tc, dc) {
     dl: S.menu.filter(function(m){return d.items[m.n]}).map(function(m){return [m.n, d.items[m.n], m.p]})
   });
 
+  S.undo={id:d.id,t:Date.now(),ms:ms,n:d.name,tot:Math.max(0,tc+dc-ds),dev:JSON.parse(JSON.stringify(d))};
   d.start = 0; d.items = {}; d.limit = 0; d.lb = 0; d.mode = 0; d.m0 = 0; d.segs = []; d.tr = null; d.lg = null; d.pa = 0; d.paid = 0; d.paidCash = 0;
-  save(); hide(); render();
+  save(); hide(); render(); undoBar();
 }
 
 /* ===== مشاريب خارجية (قائمة مستقلة عن مشاريب الأجهزة) ===== */
@@ -743,7 +757,7 @@ function monthExp(){var ex={};(S.exp||[]).forEach(function(e){var k=dkey(e.ts).s
 function netTxt(n){return '<b style="color:'+(n<0?'var(--no)':'var(--ok)')+'">'+n+' '+C()+'</b>'}
 function openRev(){
   show('<h2>💰 إيراد اليوم</h2>'+
-    '<div class="row"><span>إيراد اليوم</span><b>'+sumOf(S.log)+' '+C()+'</b></div>'+brkHtml(S.log)+
+    '<div class="row"><span>إيراد اليوم</span><b>'+sumOf(S.log)+' '+C()+'</b></div>'+cmpToday()+brkHtml(S.log)+
     '<button class="p" style="width:100%;margin:8px 0" onclick="openMonthRev()">📅 إيراد الشهر</button>'+
     '<div style="margin-top:12px"><button style="width:100%" onclick="hide()">إغلاق</button></div>');
 }
@@ -761,7 +775,7 @@ function openMonthRev(){
     '<div class="sec">الشهر الحالي</div>'+
     '<div class="row"><span>إيراد الشهر</span><b>'+cr+' '+C()+'</b></div>'+
     '<div class="row"><span>💸 مصروفات الشهر</span><b>'+(ce?'−':'')+ce+' '+C()+'</b></div>'+
-    '<div class="row t"><span>صافي الشهر</span><span>'+(cr-ce)+' '+C()+'</span></div>'+
+    '<div class="row t"><span>صافي الشهر</span><span>'+(cr-ce)+' '+C()+'</span></div>'+cmpMonthRow()+
     '<button class="p" style="width:100%;margin:8px 0" onclick="expFrom(openMonthRev)">💸 المصروفات (تسجيل / عرض)</button>'+
     (rows?'<div class="sec">كل الشهور</div><div style="overflow-x:auto"><table><tr><th>الشهر</th><th>الإيراد</th><th>المصروفات</th><th>الصافي</th></tr>'+rows+'</table></div>':'')+
     '<div style="display:flex;gap:8px;margin-top:12px"><button class="p" style="flex:1" onclick="openRev()">💰 إيراد اليوم</button><button onclick="hide()">إغلاق</button></div>');
@@ -983,7 +997,7 @@ function endDo(){
   sh.forEach(function(x){x.total=shTot(x.no)});
   var f=S.log[0].at;
   S.hist.push({day:dkey(f),start:f,end:Date.now(),total:sumOf(S.log),count:S.log.length,log:S.log,shifts:sh});
-  S.log=[];S.shifts=[];S.curShift=1;save();sum();cBackup('end-day');
+  S.log=[];S.shifts=[];S.curShift=1;S.undo=null;save();sum();cBackup('end-day');
   show('<h2>✅ تم</h2><div>اليوم اتحفظ في الهيستوري، ويوم جديد بدأ.</div><div style="display:flex;gap:8px;margin-top:12px"><button class="p" style="flex:1" onclick="openHist()">📚 الهيستوري</button><button onclick="hide()">إغلاق</button></div>')}
 /* الهيستوري فيها إيرادات، فبتتفتح بكلمة سر */
 function gateHist(){gate('hist',openHist,hide)}
@@ -1567,9 +1581,144 @@ function qsum(){var e=g('qsum');if(!e)return;if(!cro()||!S||!S.devices){e.style.
  e.innerHTML='<div class="row"><span>💰 إيراد اليوم لحد دلوقتي</span><b style="font-size:1.3em;color:var(--ok)">'+(cl+live)+' '+cu+'</b></div>'
   +'<div class="st" style="display:flex;justify-content:space-between"><span>مقفول: '+cl+' '+cu+'</span><span>شغال حالياً: '+live+' '+cu+'</span></div>'
   +(run.length?'<div style="margin-top:6px;border-top:1px dashed var(--bd);padding-top:6px">'+run.join('')+'</div>':'<div class="st" style="margin-top:6px">مفيش أجهزة شغالة دلوقتي</div>')
+  +(function(){var w=weekBars(1);return '<div class="rpt" style="margin-top:8px;border-top:1px dashed var(--bd);padding-top:6px">'+w.html+'<div class="st" style="text-align:center">آخر 7 أيام: '+w.total+' '+C()+' · المتوسط '+w.avg+'</div></div>'})()
   +'<div class="st" style="margin-top:6px">آخر تغيير في المحل '+ago(cLastT)+(cSt=='ok'&&cOn?'':' · ⚠️ مفيش اتصال')+'</div>'}
 
-window.onload=function(){load();applyCfg();render();setInterval(tick,1000);setInterval(rtick,10000);cinit();setInterval(qsum,1000)}
+/* ===== تراجع عن إنهاء الجلسة ===== */
+var UNDO_MS=180000;
+function undoBar(){var e=g('undobar');if(!e)return;var u=S&&S.undo;
+ if(!u||cro()){e.style.display='none';return}
+ var left=Math.ceil((UNDO_MS-(Date.now()-u.t))/1000);
+ if(left<=0){S.undo=null;save();e.style.display='none';return}
+ e.style.display='flex';e.innerHTML='<span>↩️ اتقفل '+esc(u.n)+' ('+u.tot+' '+C()+')</span><button class="p" onclick="undoStop()">تراجع ('+left+' ث)</button>'}
+function undoStop(){var u=S.undo;if(!u||Date.now()-u.t>UNDO_MS){S.undo=null;save();undoBar();return}
+ var d=find(u.id);
+ if(!d||d.start>0){alert('الجهاز ده اتشغّل تاني، مينفعش التراجع.');S.undo=null;save();undoBar();return}
+ var i=-1;for(var j=S.log.length-1;j>=0;j--){var l=S.log[j];if(l.at===u.dev.start&&l.dur===u.ms){i=j;break}}
+ if(i<0){alert('مش لاقي العملية في سجل اليوم (ممكن اليوم اتقفل).');S.undo=null;save();undoBar();return}
+ restoreStock(S.log[i]);S.log.splice(i,1);
+ Object.keys(d).forEach(function(k){delete d[k]});Object.keys(u.dev).forEach(function(k){d[k]=u.dev[k]});
+ S.undo=null;save();render();undoBar()}
+
+/* ===== وضع الخصوصية ===== */
+function togPriv(){var on=!document.body.classList.contains('priv');document.body.classList.toggle('priv',on);
+ try{localStorage.setItem('psm_priv',on?'1':'0')}catch(e){}privLab()}
+function privLab(){var b=g('privb');if(b)b.textContent=document.body.classList.contains('priv')?'👁️':'🙈'}
+
+/* ===== المشتريات وأسعار الشراء ===== */
+function gatePurch(){gate('stock',openPurch,hide)}
+function pNames(){var a=[];S.menu.concat(S.xmenu).forEach(function(m){if(a.indexOf(m.n)<0)a.push(m.n)});return a}
+function purchSel(){g('pon').style.display=g('pn').value=='__o'?'flex':'none'}
+function openPurch(){
+ var N=pNames(),list=(S.purch||[]).slice().sort(function(a,b){return b.ts-a.ts}).slice(0,25);
+ var rows=list.map(function(p){return '<tr><td>'+dshort(p.ts)+'</td><td>'+esc(p.n)+'</td><td>'+p.q+'</td><td>'+p.a+'</td><td><button onclick="purchDel('+p.ts+')">🗑</button></td></tr>'}).join('');
+ var costs=N.map(function(n,i){return '<div class="er"><span style="flex:2">'+esc(n)+'</span><input id="uc_'+i+'" type="number" inputmode="decimal" step="any" min="0" placeholder="—" value="'+(S.cost&&S.cost[n]!=null?S.cost[n]:'')+'" style="flex:1;text-align:center"></div>'}).join('');
+ var lb='display:flex;align-items:center;gap:6px;margin:6px 0;cursor:pointer';
+ show('<h2>🛒 المشتريات وأسعار الشراء</h2><div class="sec">➕ تسجيل شراء</div>'+
+  '<div class="er"><select id="pn" style="flex:1" onchange="purchSel()">'+N.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join('')+'<option value="__o">صنف آخر...</option></select></div>'+
+  '<div class="er" id="pon" style="display:none"><input id="pnx" placeholder="اسم الصنف"></div>'+
+  '<div class="er"><input id="pq" type="number" inputmode="decimal" step="any" min="0" placeholder="الكمية" style="flex:1;text-align:center"><input id="pa" type="number" inputmode="decimal" step="any" min="0" placeholder="إجمالي السعر ('+C()+')" style="flex:1;text-align:center"></div>'+
+  '<label style="'+lb+'"><input type="checkbox" id="pue" checked style="width:auto"> سجّلها في المصروفات (بضاعة)</label>'+
+  '<label style="'+lb+'"><input type="checkbox" id="puf" style="width:auto"> زوّد مخزون التلاجة بنفس الكمية</label>'+
+  '<div id="pmsg" style="color:var(--no);min-height:18px;font-size:13px"></div>'+
+  '<button class="p" style="width:100%" onclick="purchAdd()">حفظ الشراء</button>'+
+  (rows?'<div class="sec">آخر المشتريات</div><div style="overflow-x:auto"><table><tr><th>التاريخ</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th></th></tr>'+rows+'</table></div>':'')+
+  '<div class="sec">💲 سعر شراء الوحدة (لحساب الربح)</div><div class="st" style="margin-bottom:6px">كام بتكلّفك الوحدة الواحدة (كوباية شاي، علبة بيبسي...). بيتحدّث تلقائياً من آخر شراء تسجّله.</div>'+costs+
+  '<div id="cmsg" class="st" style="min-height:18px"></div><div class="acts" style="margin-top:6px"><button class="p" onclick="costSave()">💾 حفظ الأسعار</button><button onclick="hide()">إغلاق</button></div>')}
+function purchAdd(){var n=g('pn').value;if(n=='__o')n=g('pnx').value.trim();var q=+g('pq').value,a=+g('pa').value;
+ if(!n||!(q>0)||!(a>0)){g('pmsg').textContent='اكتب الصنف والكمية والسعر';return}
+ var ts=Date.now(),p={ts:ts,n:n,q:q,a:a};S.purch=S.purch||[];S.cost=S.cost||{};
+ S.cost[n]=Math.round(a/q*100)/100;
+ if(g('puf').checked){S.fridge=S.fridge||{};S.fridge[n]=r3((S.fridge[n]||0)+q);p.fr=1}
+ if(g('pue').checked){S.exp=S.exp||[];S.exp.push({ts:ts,a:a,n:'شراء '+n+' × '+q,c:'بضاعة',pu:ts});p.ex=1}
+ S.purch.push(p);save();openPurch()}
+function purchDel(ts){var p=(S.purch||[]).filter(function(x){return x.ts==ts})[0];if(!p)return;if(!confirm('تمسح عملية الشراء دي؟'))return;
+ if(p.fr&&S.fridge&&S.fridge[p.n]!=null)S.fridge[p.n]=Math.max(0,r3(S.fridge[p.n]-p.q));
+ if(p.ex)S.exp=(S.exp||[]).filter(function(e){return e.pu!=ts});
+ S.purch=S.purch.filter(function(x){return x.ts!=ts});save();openPurch()}
+function costSave(){S.cost=S.cost||{};pNames().forEach(function(n,i){var v=g('uc_'+i).value;if(v==='')delete S.cost[n];else S.cost[n]=Math.max(0,+v||0)});save();g('cmsg').textContent='✅ اتحفظت'}
+
+/* ===== التقارير ===== */
+var rT='w',rP='m',rM=null;
+function gateReports(){gate('rev',openReports,hide)}
+function allLogs(){var a=[];S.hist.forEach(function(x){a=a.concat(x.log||[])});return a.concat(S.log||[])}
+function daySeries(){var a=S.hist.map(function(x){return{k:x.day,t:x.total||0,n:x.count||0}});
+ if(S.log&&S.log.length)a.push({k:dkey(S.log[0].at),t:sumOf(S.log),n:S.log.length,today:1});
+ var m={},o=[];a.forEach(function(x){if(m[x.k]){m[x.k].t+=x.t;m[x.k].n+=x.n;if(x.today)m[x.k].today=1}else{m[x.k]=x;o.push(x)}});
+ return o.sort(function(a,b){return a.k<b.k?-1:a.k>b.k?1:0})}
+function dayMap(){var mp={};daySeries().forEach(function(x){mp[x.k]=x});return mp}
+function pctTxt(a,b){if(!b)return a?'<b style="color:var(--ok)">جديد</b>':'—';var p=Math.round((a-b)/b*100);
+ return '<b style="color:'+(p>=0?'var(--ok)':'var(--no)')+'">'+(p>0?'▲ +'+p:p<0?'▼ '+p:'= 0')+'%</b>'}
+function weekBars(compact){var mp=dayMap(),a=[],mx=1,tot=0,H=compact?44:90,best=null;
+ for(var i=6;i>=0;i--){var d=new Date(Date.now()-i*864e5),v=(mp[dkey(d)]||{}).t||0;a.push({v:v,d:d,today:i==0});if(v>mx)mx=v;tot+=v;if(!best||v>best.v)best=a[a.length-1]}
+ var h='<div class="bar7" style="height:'+(H+30)+'px">';
+ a.forEach(function(x){h+='<div><div style="font-size:10px;color:var(--mu)">'+(x.v||'')+'</div><div style="width:100%;height:'+Math.max(2,Math.round(x.v/mx*H))+'px;background:'+(x.today?'var(--ac)':'color-mix(in srgb,var(--ac) 50%,var(--card))')+';border-radius:4px 4px 0 0"></div><div style="font-size:10px;color:var(--mu);margin-top:2px">'+x.d.toLocaleDateString('ar-EG',{weekday:'short'})+'</div></div>'});
+ return{html:h+'</div>',total:tot,avg:Math.round(tot/7),best:best}}
+function hbar(l,v,mx,txt,col){return '<div style="display:flex;align-items:center;gap:6px;margin:3px 0"><span style="flex:0 0 76px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+l+'</span><div style="flex:1;background:var(--bd);border-radius:4px;height:14px;direction:ltr"><div style="width:'+Math.round(Math.min(1,mx?v/mx:0)*100)+'%;height:100%;background:'+(col||'var(--ac)')+';border-radius:4px"></div></div><span style="flex:0 0 auto;font-size:12px;min-width:44px;text-align:left">'+txt+'</span></div>'}
+function logsFor(p){var all=allLogs(),now=Date.now();if(p=='all')return all;if(p=='30')return all.filter(function(l){return l.at>=now-30*864e5});var ck=mkey(now);return all.filter(function(l){return mkey(l.at)==ck})}
+function perChips(){return '<div class="tabs" style="margin:6px 0">'+[['m','الشهر ده'],['30','آخر 30 يوم'],['all','الكل']].map(function(x){return '<button class="'+(x[0]==rP?'p':'')+'" onclick="rP=\''+x[0]+'\';openReports()">'+x[1]+'</button>'}).join('')+'</div>'}
+function hl(h){return (h%12||12)+(h>=12?'م':'ص')}
+function hourMins(logs){var a=[];for(var i=0;i<24;i++)a.push(0);
+ logs.forEach(function(l){var s=l.at,e=l.endTime;if(!(l.dur>0)||!e||e<=s)return;var t=s;
+  while(t<e){var d=new Date(t),nx=new Date(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours()+1).getTime();if(nx<=t)break;var u=Math.min(e,nx);a[d.getHours()]+=(u-t)/60000;t=u}});return a}
+function perDev(logs){var o={};logs.forEach(function(l){
+ if(l.lg&&l.lg.length){l.lg.forEach(function(q){var m=0;(q.pt||[]).forEach(function(x){m+=x[0]/60000});var e=o[q.n]||(o[q.n]={n:q.n,r:0,m:0});e.r+=legRaw(q);e.m+=m})}
+ else if(l.dur>0&&l.dev){var e=o[l.dev]||(o[l.dev]={n:l.dev,r:0,m:0});e.r+=l.tc||0;e.m+=l.dur/60000}});
+ return Object.keys(o).map(function(k){return o[k]}).sort(function(a,b){return b.r-a.r})}
+function rtab(t){rT=t;openReports()}
+function tabW(){var w=weekBars(0),cu=C();
+ return '<div class="rpt">'+w.html+'<div class="row"><span>إجمالي آخر 7 أيام</span><b>'+w.total+' '+cu+'</b></div><div class="row"><span>المتوسط في اليوم</span><b>'+w.avg+' '+cu+'</b></div>'+
+  (w.best&&w.best.v?'<div class="row"><span>أحسن يوم</span><b>'+w.best.d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'numeric'})+' · '+w.best.v+' '+cu+'</b></div>':'')+'</div>'}
+function crow(l,a,b){return '<div class="row"><span>'+l+'<div class="st">الآن '+a+' '+C()+' · قبل '+b+' '+C()+'</div></span>'+pctTxt(a,b)+'</div>'}
+function monthCmp(){var now=new Date(),dm=now.getDate(),ck=mkey(now),pk=mkey(new Date(now.getFullYear(),now.getMonth()-1,15)),a=0,b=0;
+ allLogs().forEach(function(l){var d=new Date(l.at);if(d.getDate()>dm)return;var k=mkey(l.at);if(k==ck)a+=l.total||0;else if(k==pk)b+=l.total||0});return[a,b]}
+function weekCmp(){var mp=dayMap(),a=0,b=0;for(var i=0;i<14;i++){var v=(mp[dkey(Date.now()-i*864e5)]||{}).t||0;if(i<7)a+=v;else b+=v}return[a,b]}
+function cmpToday(){var pv=(dayMap()[dkey(Date.now()-7*864e5)]||{}).t||0,cur=sumOf(S.log||[]);
+ return '<div class="row"><span class="st">مقارنة بنفس اليوم الأسبوع اللي فات ('+pv+' '+C()+')</span>'+pctTxt(cur,pv)+'</div>'}
+function cmpMonthRow(){var m=monthCmp();return '<div class="row"><span class="st">مقارنة بالشهر اللي فات لنفس اليوم ('+m[1]+' '+C()+')</span>'+pctTxt(m[0],m[1])+'</div>'}
+function tabC(){var cur=sumOf(S.log||[]),pv=(dayMap()[dkey(Date.now()-7*864e5)]||{}).t||0,w=weekCmp(),m=monthCmp();
+ return '<div class="rpt">'+crow('اليوم مقابل نفس اليوم الأسبوع اللي فات',cur,pv)+crow('آخر 7 أيام مقابل الـ 7 اللي قبلهم',w[0],w[1])+crow('الشهر ده لحد النهاردة مقابل الشهر اللي فات لنفس اليوم',m[0],m[1])+'</div><div class="st" style="margin-top:8px">المقارنة بالأيام اللي اتقفلت في الهيستوري + اليوم الحالي.</div>'}
+function tabH(){var logs=logsFor(rP),m=hourMins(logs),mx=Math.max.apply(null,m.concat([1])),ord=[],i;
+ for(i=6;i<24;i++)ord.push(i);for(i=0;i<6;i++)ord.push(i);
+ var top=ord.slice().sort(function(a,b){return m[b]-m[a]}).filter(function(x){return m[x]>0}).slice(0,3);
+ var hh=ord.filter(function(x){return m[x]>0}).map(function(x){return hbar(hl(x),m[x],mx,Math.round(m[x]/60)+' س')}).join('');
+ var wd={};daySeries().forEach(function(x){if(x.today)return;var d=new Date(x.k+'T12:00:00').getDay();(wd[d]=wd[d]||{s:0,n:0});wd[d].s+=x.t;wd[d].n++});
+ var nm=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],wo=[6,0,1,2,3,4,5],wmx=1;
+ wo.forEach(function(d){if(wd[d])wmx=Math.max(wmx,wd[d].s/wd[d].n)});
+ var wh=wo.filter(function(d){return wd[d]}).map(function(d){var a=Math.round(wd[d].s/wd[d].n);return hbar(nm[d],a,wmx,a+' '+C(),'var(--ok)')}).join('');
+ var dv=perDev(logs),dmx=1;dv.forEach(function(x){dmx=Math.max(dmx,x.r)});
+ var dh=dv.map(function(x){return hbar(esc(x.n),x.r,dmx,Math.round(x.r)+' '+C()+' · '+Math.round(x.m/6)/10+' س')}).join('');
+ return perChips()+(hh?'<div class="rpt"><div class="sec">⏰ ساعات اللعب على مدار اليوم</div>'+(top.length?'<div class="st">أزحم الساعات: '+top.map(function(x){return hl(x)}).join('، ')+'</div>':'')+hh+
+  (wh?'<div class="sec">📅 متوسط الإيراد حسب اليوم</div>'+wh:'')+(dh?'<div class="sec">🎮 إيراد وقت اللعب لكل جهاز</div>'+dh:'')+'</div>':'<div class="st" style="padding:10px 0">مفيش بيانات كفاية في الفترة دي.</div>')}
+function tabD(){var logs=logsFor(rP),ag=drinkAgg(logs),L=Object.keys(ag).map(function(y){return ag[y]}).filter(function(o){return o.q>0}).sort(function(a,b){return b.q-a.q}),mx=1;
+ L.forEach(function(o){mx=Math.max(mx,o.q)});
+ var sold={};L.forEach(function(o){sold[o.n]=1});
+ var idle=S.menu.concat(S.xmenu).map(function(m){return m.n}).filter(function(n,i,a){return a.indexOf(n)==i&&!sold[n]});
+ return perChips()+(L.length?'<div class="rpt"><div class="sec">🏆 الأكتر مبيعاً</div>'+L.map(function(o){return hbar((o.k=='h'?'🔥 ':'🧊 ')+esc(o.n),o.q,mx,o.q+' · '+o.c+' '+C())}).join('')+'</div>':'<div class="st" style="padding:10px 0">مفيش مبيعات مشاريب في الفترة دي.</div>')+
+  (idle.length?'<div class="sec">😴 مفيش مبيعات منهم</div><div class="st">'+idle.map(esc).join('، ')+'</div>':'')}
+function tabP(){var ms=[],ck=mkey(Date.now());allLogs().forEach(function(l){var k=mkey(l.at);if(ms.indexOf(k)<0)ms.push(k)});if(ms.indexOf(ck)<0)ms.push(ck);ms.sort().reverse();
+ if(!rM||ms.indexOf(rM)<0)rM=ck;
+ var chips='<div class="tabs" style="margin:6px 0">'+ms.map(function(k){return '<button class="'+(k==rM?'p':'')+'" onclick="rM=\''+k+'\';openReports()">'+mlab(k)+'</button>'}).join('')+'</div>';
+ var logs=allLogs().filter(function(l){return mkey(l.at)==rM}),rev=sumOf(logs),ag=drinkAgg(logs),rows=[],cogs=0,miss=[];
+ Object.keys(ag).forEach(function(y){var o=ag[y],u=(S.cost||{})[o.n],c=u!=null?o.q*u:0;if(u==null)miss.push(o.n);cogs+=c;rows.push({n:o.n,q:o.q,r:o.c,c:c,p:o.c-c,has:u!=null})});
+ rows.sort(function(a,b){return b.p-a.p});
+ var ex=0,exb=0;(S.exp||[]).forEach(function(e){if(mkey(e.ts)!=rM)return;if(e.c=='بضاعة'||e.c=='مشتريات')exb+=e.a;else ex+=e.a});
+ var net=rev-cogs-ex,cu=C();
+ var tr=rows.map(function(x){return '<tr><td>'+esc(x.n)+'</td><td>'+x.q+'</td><td>'+x.r+'</td><td>'+(x.has?x.c:'؟')+'</td><td>'+(x.has?x.p:'—')+'</td></tr>'}).join('');
+ return chips+'<div class="rpt"><div class="row"><span>إيراد الشهر</span><b>'+rev+' '+cu+'</b></div>'+
+  '<div class="row"><span>− تكلفة المشاريب المباعة</span><b>'+cogs+' '+cu+'</b></div>'+
+  '<div class="row"><span>− مصروفات (إيجار، صيانة، أخرى)</span><b>'+ex+' '+cu+'</b></div>'+
+  '<div class="row t"><span>الربح الفعلي</span><span style="color:'+(net>=0?'var(--ok)':'var(--no)')+'">'+net+' '+cu+'</span></div>'+
+  '<div class="st" style="margin-top:6px">مشتريات بضاعة اتدفعت في الشهر ده: '+exb+' '+cu+' (للمعلومية، مش متخصمة تاني عشان التكلفة محسوبة من سعر الشراء).</div>'+
+  (miss.length?'<div class="st" style="color:var(--no);margin-top:6px">⚠️ '+miss.length+' مشروب مفيش له سعر شراء: '+miss.map(esc).join('، ')+'. سجّله من «🛒 المشتريات وأسعار الشراء» عشان الربح يبقى دقيق.</div>':'')+
+  (tr?'<div class="sec">ربح كل مشروب</div><div style="overflow-x:auto"><table><tr><th>المشروب</th><th>الكمية</th><th>الإيراد</th><th>التكلفة</th><th>الربح</th></tr>'+tr+'</table></div>':'')+'</div>'}
+function openReports(){
+ var T=[['w','📈 7 أيام'],['c','⚖️ مقارنة'],['h','⏰ الزحمة'],['d','🥤 المشاريب'],['p','💰 الربح']];
+ var chips=T.map(function(x){return '<button class="'+(x[0]==rT?'p':'')+'" onclick="rtab(\''+x[0]+'\')">'+x[1]+'</button>'}).join('');
+ var body=rT=='w'?tabW():rT=='c'?tabC():rT=='h'?tabH():rT=='d'?tabD():tabP();
+ show('<h2>📊 التقارير</h2><div class="tabs">'+chips+'</div>'+body+'<div style="margin-top:12px"><button style="width:100%" onclick="hide()">إغلاق</button></div>')}
+
+window.onload=function(){load();applyCfg();render();setInterval(tick,1000);setInterval(rtick,10000);cinit();setInterval(qsum,1000);setInterval(undoBar,1000);try{if(localStorage.getItem('psm_priv')=='1')document.body.classList.add('priv')}catch(e){}privLab();undoBar()}
 </script>
 </body>
 </html>
