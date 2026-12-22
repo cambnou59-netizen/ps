@@ -48,7 +48,7 @@ label.lb{border:1px solid var(--bd);border-radius:8px;padding:7px 12px;cursor:po
 .tot{display:flex;justify-content:space-between;font-weight:bold;border-top:1px dashed var(--bd);padding-top:6px}
 .mod{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
 .mod.show{display:flex}
-.box{background:var(--card);border-radius:14px;padding:16px;width:100%;max-width:480px;max-height:90vh;overflow:auto}
+.box{background:var(--card);border-radius:14px;padding:16px;width:100%;max-width:480px;max-height:calc(90vh / var(--z,1));overflow:auto}
 .box h2{margin:0 0 10px;font-size:18px}
 .row{display:flex;justify-content:space-between;padding:4px 0}
 .row.t{font-size:20px;font-weight:bold;border-top:2px solid var(--bd);margin-top:6px;padding-top:8px}
@@ -71,7 +71,7 @@ body.hasbg .card{background:var(--cardbg,var(--card));text-shadow:0 0 4px var(--
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .drwbg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:30}
 .drwbg.show{display:block}
-.drw{position:fixed;top:0;bottom:0;right:0;width:min(310px,86vw);background:var(--card);z-index:31;transform:translateX(105%);transition:transform .25s;padding:16px 12px;overflow:auto;box-shadow:-6px 0 24px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:3px}
+.drw{position:fixed;top:0;bottom:0;right:0;width:min(310px,calc(86vw / var(--z,1)));background:var(--card);z-index:31;transform:translateX(105%);transition:transform .25s;padding:16px 12px;overflow:auto;box-shadow:-6px 0 24px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:3px}
 .drw.show{transform:none}
 .drw .dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .drw .dh b{font-size:18px}
@@ -81,7 +81,7 @@ body.hasbg .card{background:var(--cardbg,var(--card));text-shadow:0 0 4px var(--
 .drw .mi.red{color:var(--no);font-weight:bold}
 .drw hr{border:0;border-top:1px solid var(--bd);margin:8px 0;width:100%}
 body.hasbg .top{background:color-mix(in srgb,var(--bg) 78%,transparent);padding:8px 10px;border-radius:12px}
-.box.wide{max-width:min(1040px,97vw);max-height:96vh;padding:10px 14px;display:flex;flex-direction:column;overflow:hidden}
+.box.wide{max-width:min(1040px,calc(97vw / var(--z,1)));max-height:calc(96vh / var(--z,1));padding:10px 14px;display:flex;flex-direction:column;overflow:hidden}
 .box.wide h2{margin:0;font-size:17px}
 .xh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .xw{flex:1;min-height:0;display:grid;grid-template-columns:1.2fr 1.15fr .85fr;grid-template-rows:minmax(0,1fr);gap:14px}
@@ -165,24 +165,38 @@ function fmt(ms){var s=Math.floor(ms/1000);return pad(Math.floor(s/3600))+':'+pa
 function dr(o){g('drwbg').classList.toggle('show',!!o);g('drw').classList.toggle('show',!!o)}
 function mn(f){dr(0);f()}
 function nw(d){return d.pa||Date.now()}
-function rate(d){return d.mode&&d.rate2>0?d.rate2:d.rate}
-function rt(d,m){return m&&d.rate2>0?d.rate2:d.rate}
+/* جهاز متنقل (زي الفايف): بيتحط على أي شاشة وبياخد سعره */
+function fdev(d){return d&&d.fv?find(d.fv):null}
+function eff(d){var f=fdev(d);return f?{n:f.name+' على '+d.name,r1:f.rate,r2:f.rate2}:{n:d.name,r1:d.rate,r2:d.rate2}}
+function dname(d){var f=fdev(d);return f?d.name+' + '+f.name:d.name}
+function fbusy(fid,ex){return S.devices.some(function(x){return x.id!=ex&&x.fv==fid&&x.start>0})}
+function fvTog(id,fid){var d=find(id);if(!d)return;var want=d.fv==fid?0:fid;
+  if(want&&fbusy(want,id)){alert('الجهاز ده شغال دلوقتي على شاشة تانية. أنهي جلسته الأول أو شيله من هناك.');return}
+  if(d.start>0){var o=eff(d);d.lg=(d.lg||[]).concat([{n:o.n,r1:o.r1,r2:o.r2,e:nw(d)}])}
+  if(want)S.devices.forEach(function(x){if(x.id!=id&&x.fv==want&&!(x.start>0))x.fv=0});
+  d.fv=want;save();render()}
+function fvRow(d){var fl=S.devices.filter(function(x){return x.fl&&x.id!=d.id});if(!fl.length)return '';
+  return '<div class="dr" style="justify-content:center;margin:4px 0">'+fl.map(function(f){var on=d.fv==f.id;
+    return '<button class="'+(on?'p':'')+'" onclick="fvTog('+d.id+','+f.id+')" style="font-size:13px;padding:5px 9px">'+(f.ic||'🎮')+' '+esc(f.name)+' ('+f.rate+(f.rate2>0?' / '+f.rate2:'')+')'+(on?' ✔':'')+'</button>'}).join('')+'</div>'}
+function rate(d){var e=eff(d);return d.mode&&e.r2>0?e.r2:e.r1}
+function rt(d,m){var e=eff(d);return m&&e.r2>0?e.r2:e.r1}
 function parts(d,end){var out=[],t=d.start,m=d.m0==null?(d.mode?1:0):d.m0;(d.segs||[]).forEach(function(s){if(s.t>=end)return;if(s.t>t){out.push([s.t-t,m]);t=s.t}m=s.m});out.push([end-t,m]);return out}
 function pieces(d,end){var out=[],t=d.start,m=d.m0==null?(d.mode?1:0):d.m0;(d.segs||[]).forEach(function(s){if(s.t>=end)return;if(s.t>t){out.push([t,s.t,m]);t=s.t}m=s.m});out.push([t,end,m]);return out}
-function legs(d,ms){var end=d.start+ms,pc=pieces(d,end),L=(d.lg||[]).map(function(x){return{n:x.n,r1:x.r1,r2:x.r2,b:x.e}});L.push({n:d.name,r1:d.rate,r2:d.rate2,b:end});var a=d.start,out=[];
+function legs(d,ms){var end=d.start+ms,pc=pieces(d,end),L=(d.lg||[]).map(function(x){return{n:x.n,r1:x.r1,r2:x.r2,b:x.e}});var ef=eff(d);L.push({n:ef.n,r1:ef.r1,r2:ef.r2,b:end});var a=d.start,out=[];
 L.forEach(function(l){var pt=[];pc.forEach(function(p){var s0=Math.max(p[0],a),e0=Math.min(p[1],l.b);if(e0>s0)pt.push([e0-s0,p[2]])});a=Math.max(a,l.b);if(pt.length)out.push({n:l.n,r1:l.r1,r2:l.r2,pt:pt})});
-if(!out.length)out.push({n:d.name,r1:d.rate,r2:d.rate2,pt:[[0,0]]});return out}
+if(!out.length)out.push({n:ef.n,r1:ef.r1,r2:ef.r2,pt:[[0,0]]});return out}
 function legRaw(l){var r=0;l.pt.forEach(function(x){r+=x[0]/3600000*(x[1]&&l.r2>0?l.r2:l.r1)});return r}
 function timeCost(d,ms){var st=S.cfg.round||1,tot=0;legs(d,ms).forEach(function(l){tot+=Math.round(legRaw(l)/st)*st});return Math.max(tot,S.cfg.min||0)}
-function typeRows(d,ms){if(legs(d,ms).length>1||!(d.rate2>0))return'';var p=parts(d,d.start+ms);
+function typeRows(d,ms){var ef=eff(d);if(legs(d,ms).length>1||!(ef.r2>0))return'';var p=parts(d,d.start+ms);
 if(p.length<2)return '<div class="row"><span>النوع</span><span>'+(p[0][1]?'مالتي (4)':'سينجل (2)')+'</span></div>';
-return p.map(function(x){return '<div class="row"><span>'+(x[1]?'مالتي ('+d.rate2+'/س)':'سينجل ('+d.rate+'/س)')+'</span><span style="direction:ltr">'+fmt(x[0])+'</span></div>'}).join('')}
+return p.map(function(x){return '<div class="row"><span>'+(x[1]?'مالتي ('+ef.r2+'/س)':'سينجل ('+ef.r1+'/س)')+'</span><span style="direction:ltr">'+fmt(x[0])+'</span></div>'}).join('')}
 function modeLab(d,ms){var o=[];legs(d,ms).forEach(function(l){if(!(l.r2>0))return;l.pt.forEach(function(x){var n=x[1]?'مالتي':'سينجل';if(o.indexOf(n)<0)o.push(n)})});return o.join(' + ')}
 function drinksCost(d){var t=0;S.menu.forEach(function(m){t+=(d.items[m.n]||0)*m.p});return t}
 function find(id){return S.devices.filter(function(d){return d.id==id})[0]}
 function render(){
   var h='',P=pend();
   S.devices.forEach(function(d){
+    if(d.fl)return;
     var on=d.start>0;
     var its=S.menu.filter(function(m){return d.items[m.n]}).map(function(m){
       return '<div><span>'+m.n+' × '+d.items[m.n]+'</span><span>'+(m.p*d.items[m.n])+' '+C()+' <button onclick="rm('+d.id+',\''+m.n+'\')">−</button></span></div>'}).join('');
@@ -195,9 +209,9 @@ function render(){
     var paidTag = d.paid>0 ? '<div style="text-align:center;font-weight:bold;color:var(--ok)">✅ مدفوع '+d.paid+' '+C()+' = '+fs2(payMin(d,d.paid)*60000)+(d.paidCash?' · 📱':'')+'</div>' : '';
     var trTag = (on && d.tr && d.tr.length) ? '<div class="st" style="text-align:center">🔄 منقول من: '+esc(d.tr.join(' ← '))+'</div>' : '';
 
-    h+='<div class="card'+(on?' on':'')+(on&&d.pa?' paused':'')+'"'+(d.col?' style="border-top:6px solid '+d.col+';background:color-mix(in srgb,'+d.col+' 16%,var(--cardbg,var(--card)))"':'')+'><div class="hd"><b'+(d.col?' style="color:'+d.col+'"':'')+'>'+(d.ic||'🎮')+' '+d.name+'</b><span class="st">'+rate(d)+' '+C()+'/ساعة · '+(on?(d.pa?'موقوف ⏸':'شغال 🟢'):'فاضي ⚪')+'</span></div>'+
+    h+='<div class="card'+(on?' on':'')+(on&&d.pa?' paused':'')+'"'+(d.col?' style="border-top:6px solid '+d.col+';background:color-mix(in srgb,'+d.col+' 16%,var(--cardbg,var(--card)))"':'')+'><div class="hd"><b'+(d.col?' style="color:'+d.col+'"':'')+'>'+(d.ic||'🎮')+' '+d.name+(fdev(d)?' + '+esc(fdev(d).name):'')+'</b><span class="st">'+rate(d)+' '+C()+'/ساعة · '+(on?(d.pa?'موقوف ⏸':'شغال 🟢'):'فاضي ⚪')+'</span></div>'+
     '<div class="tm" id="t'+d.id+'">'+(on?fmt(nw(d)-d.start):'00:00:00')+'</div>'+trTag+paidTag+limRow(d)+'<div class="st" id="mx'+d.id+'" style="text-align:center"></div>'+
-    btnAction + '<div class="dr" style="justify-content:center;margin-top:4px"><button onclick="bt('+d.id+')" style="font-size:12px;padding:4px">🕐 '+(on?'تعديل / إنهاء وقت':'ابدأ من وقت فات')+'</button>'+(on?'<button onclick="openMove('+d.id+')" style="font-size:12px;padding:4px">🔄 نقل لجهاز تاني</button>':'')+'<button onclick="rv('+d.id+')" style="font-size:12px;padding:4px">📅 حجز'+(d.rs&&d.rs.length?' ('+d.rs.length+')':'')+'</button><button onclick="payOpen('+d.id+')" style="font-size:12px;padding:4px">💵 '+(d.paid>0?'تعديل المدفوع':'مدفوع')+'</button></div><div id="r'+d.id+'" class="st" style="text-align:center;min-height:16px"></div>'+
+    fvRow(d)+btnAction + '<div class="dr" style="justify-content:center;margin-top:4px"><button onclick="bt('+d.id+')" style="font-size:12px;padding:4px">🕐 '+(on?'تعديل / إنهاء وقت':'ابدأ من وقت فات')+'</button>'+(on?'<button onclick="openMove('+d.id+')" style="font-size:12px;padding:4px">🔄 نقل لجهاز تاني</button>':'')+'<button onclick="rv('+d.id+')" style="font-size:12px;padding:4px">📅 حجز'+(d.rs&&d.rs.length?' ('+d.rs.length+')':'')+'</button><button onclick="payOpen('+d.id+')" style="font-size:12px;padding:4px">💵 '+(d.paid>0?'تعديل المدفوع':'مدفوع')+'</button></div><div id="r'+d.id+'" class="st" style="text-align:center;min-height:16px"></div>'+
     '<div class="dr">'+dr+'</div><div class="items">'+its+'</div>'+
     '<div class="tot"><span>مشاريب</span><span id="dc'+d.id+'">'+drinksCost(d)+' '+C()+'</span></div></div>';
   });
@@ -272,7 +286,7 @@ function cancelSession(id){
     hide();
     if(confirm(((find(id)||{}).paid>0?'⚠️ الجهاز عليه مدفوع '+find(id).paid+' '+C()+' وهيتمسح من غير ما يتسجل.\n':'')+'هل أنت تأكد من إلغاء العملية لتصفيـر الجهاز فوراً بدون حساب؟')){
       var d=find(id);
-      d.start=0;d.items={};d.limit=0;d.lb=0;d.mode=0;d.m0=0;d.segs=[];d.tr=null;d.lg=null;d.pa=0;d.paid=0;d.paidCash=0;
+      d.start=0;d.items={};d.limit=0;d.lb=0;d.mode=0;d.m0=0;d.segs=[];d.tr=null;d.lg=null;d.pa=0;d.paid=0;d.paidCash=0;d.fv=0;
       save();render();
     }
   },hide);
@@ -290,8 +304,8 @@ function togglePause(id){
 }
 /* ملخص الشاشة الرئيسية: من غير أي إيراد */
 function sum(){
-  var on=S.devices.filter(function(d){return d.start>0}).length;
-  document.getElementById('sum').textContent='شغال دلوقتي: '+on+' من '+S.devices.length+' · الشيفت '+S.curShift;
+  var on=S.devices.filter(function(d){return d.start>0&&!d.fl}).length;
+  document.getElementById('sum').textContent='شغال دلوقتي: '+on+' من '+S.devices.filter(function(d){return !d.fl}).length+' · الشيفت '+S.curShift;
   var sb=g('shb');if(sb)sb.textContent=S.curShift==1?'🔁 إنهاء الشيفت الأول':'👤 الشيفت التاني';
 }
 function tick(){S.devices.forEach(function(d){if(d.start>0){var el=nw(d)-d.start,e=document.getElementById('t'+d.id);if(!e)return;e.textContent=fmt(el);var mx=g('mx'+d.id);if(mx){var pp=parts(d,nw(d));mx.textContent=pp.length>1?pp.map(function(x){return (x[1]&&d.rate2>0?'مالتي ':'سينجل ')+fmt(x[0])}).join(' + '):''}
@@ -337,13 +351,13 @@ function playSnd(i){
   }catch(e){}
 }
 function beep(){if(!S.cfg.sound||cro())return;playSnd(S.cfg.snd||0)}
-function start(id){var d=find(id);d.start=Date.now();d.pa=0;d.lb=0;d.m0=d.mode?1:0;d.segs=[];d.tr=null;d.lg=null;clr(d);if(!d.limit&&S.cfg.deflim)d.limit=S.cfg.deflim;save();render()}
+function start(id){var d=find(id);if(d.fv&&fbusy(d.fv,id)){alert('الجهاز المتنقل شغال دلوقتي على شاشة تانية.');d.fv=0;render();return}d.start=Date.now();d.pa=0;d.lb=0;d.m0=d.mode?1:0;d.segs=[];d.tr=null;d.lg=null;clr(d);if(!d.limit&&S.cfg.deflim)d.limit=S.cfg.deflim;save();render()}
 function add(id,n){var d=find(id);d.items[n]=(d.items[n]||0)+1;save();render()}
 function rm(id,n){var d=find(id);if(d.items[n]>1)d.items[n]--;else delete d.items[n];save();render()}
 
 /* نقل الجلسة لجهاز تاني */
 function openMove(id){
-  var d=find(id),free=S.devices.filter(function(x){return x.start==0&&x.id!=id});
+  var d=find(id),free=S.devices.filter(function(x){return x.start==0&&x.id!=id&&!x.fl});
   show('<h2>🔄 نقل '+esc(d.name)+' لجهاز تاني</h2>'+
     '<div class="st" style="margin-bottom:8px">الوقت والمشاريب والمدة هتتنقل زي ما هي. الوقت قبل النقل بيتحسب بسعر الجهاز القديم، وبعده بسعر الجهاز الجديد، وبيظهروا منفصلين في الفاتورة.</div>'+
     (free.length?'<div class="dr">'+free.map(function(x){return '<button class="p" style="padding:10px 14px" onclick="moveTo('+id+','+x.id+')">'+(x.ic||'🎮')+' '+esc(x.name)+'</button>'}).join('')+'</div>':'<div class="st" style="color:var(--no)">مفيش أجهزة فاضية دلوقتي.</div>')+
@@ -351,10 +365,10 @@ function openMove(id){
 }
 function moveTo(a,b){
   var s=find(a),t=find(b);
-  if(!s||!t||t.start>0)return;
+  if(!s||!t||t.start>0||t.fl)return;
   t.start=s.start;t.items=s.items||{};t.limit=s.limit;t.lb=0;t.mode=s.mode;t.m0=s.m0;t.segs=s.segs||[];t.pa=s.pa||0;t.paid=s.paid||0;t.paidCash=s.paidCash||0;
-  t.tr=(s.tr||[]).concat([s.name]);t.lg=(s.lg||[]).concat([{n:s.name,r1:s.rate,r2:s.rate2,e:nw(s)}]);
-  s.start=0;s.items={};s.limit=0;s.lb=0;s.mode=0;s.m0=0;s.segs=[];s.tr=null;s.lg=null;s.pa=0;s.paid=0;s.paidCash=0;
+  var es=eff(s);t.tr=(s.tr||[]).concat([es.n]);t.lg=(s.lg||[]).concat([{n:es.n,r1:es.r1,r2:es.r2,e:nw(s)}]);t.fv=s.fv||0;
+  s.fv=0;s.start=0;s.items={};s.limit=0;s.lb=0;s.mode=0;s.m0=0;s.segs=[];s.tr=null;s.lg=null;s.pa=0;s.paid=0;s.paidCash=0;
   save();hide();render();
 }
 
@@ -364,7 +378,7 @@ function stop(id, customMs){
   var rows=S.menu.filter(function(m){return d.items[m.n]}).map(function(m){return '<div class="row"><span>'+m.n+' × '+d.items[m.n]+'</span><span>'+(m.p*d.items[m.n])+' '+C()+'</span></div>'}).join('');
   var trRow=(d.tr&&d.tr.length)?'<div class="row"><span>نُقلت من</span><span>'+esc(d.tr.join(' ← '))+'</span></div>':'';
 
-  show('<h2>فاتورة '+d.name+'</h2>'+trRow+typeRows(d,ms)+(d.rate2>0?'<button style="width:100%;margin:4px 0" onclick="mlOpen('+id+',1)">🕐 تعديل وقت المالتي</button>':'')+'<div class="row"><span>مدة اللعب</span><span style="direction:ltr">'+fmt(ms)+'</span></div>'+
+  show('<h2>فاتورة '+esc(dname(d))+'</h2>'+trRow+typeRows(d,ms)+(eff(d).r2>0?'<button style="width:100%;margin:4px 0" onclick="mlOpen('+id+',1)">🕐 تعديل وقت المالتي</button>':'')+'<div class="row"><span>مدة اللعب</span><span style="direction:ltr">'+fmt(ms)+'</span></div>'+
   '<div class="row"><span>حساب الوقت</span><span>'+tc+' '+C()+'</span></div>'+rows+
   '<div class="row"><span>خصم مبلغ ('+C()+')</span><input id="disc" type="number" min="0" value="0" style="max-width:90px" oninput="dsc('+tot+')"></div>'+
   '<div class="row"><span>خصم نسبة (%)</span><input id="discp" type="number" min="0" max="100" value="0" style="max-width:90px" oninput="dsc('+tot+')"></div>'+
@@ -392,7 +406,7 @@ if(c.theme=='auto')r.removeAttribute('data-theme');else r.setAttribute('data-the
 st.setProperty('--ac',c.c.ac);st.setProperty('--ok',c.c.ok);st.setProperty('--no',c.c.no);
 ['bg','card','tx'].forEach(function(k){if(c.cu)st.setProperty('--'+k,c.c[k]);else st.removeProperty('--'+k)});
 st.setProperty('--fn',c.fsName+'px');st.setProperty('--ft',c.fsTime+'px');st.setProperty('--fx',c.fsText+'px');st.setProperty('--wn',c.bName?800:400);st.setProperty('--wt',c.bTime?800:400);st.setProperty('--wx',c.bText?800:400);
-document.body.style.zoom=(c.fs||100)/100;
+document.body.style.zoom=(c.fs||100)/100;st.setProperty('--z',(c.fs||100)/100);
 applyBg();
 g('ttl').textContent=c.title;document.title=c.title.replace(/[^\u0600-\u06FFA-Za-z0-9 ]/g,'').trim()||'PS'}
 function dl(name,txt,type){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
@@ -505,7 +519,7 @@ function done(id, ms, tc, dc) {
 
   var dp = Math.min(100, Math.max(0, +(g('discp') || {}).value || 0)), ds = dcalc(tc + dc);
   var isCash = g('pay_cash') ? g('pay_cash').checked : false;
-  var devName = (d.tr && d.tr.length) ? d.tr.concat([d.name]).join(' ← ') : d.name;
+  var devName = (d.tr && d.tr.length) ? d.tr.concat([dname(d)]).join(' ← ') : dname(d);
 
   S.log.push({
     dev: devName,
@@ -522,14 +536,14 @@ function done(id, ms, tc, dc) {
     endTime: d.start + ms,
     payType: isCash ? 'فودافون كاش' : '',
     pre: d.paid||0, preCash: d.paidCash?1:0,
-    pt: parts(d, d.start + ms), lg: legs(d, ms).map(function(l){return{n:l.n,r1:l.r1,r2:l.r2,pt:l.pt}}), r1: d.rate, r2: d.rate2, rd: S.cfg.round || 1,
+    pt: parts(d, d.start + ms), lg: legs(d, ms).map(function(l){return{n:l.n,r1:l.r1,r2:l.r2,pt:l.pt}}), r1: eff(d).r1, r2: eff(d).r2, rd: S.cfg.round || 1,
     dl: S.menu.filter(function(m){return d.items[m.n]}).map(function(m){return [m.n, d.items[m.n], m.p]})
   });
 
   var LL = S.log[S.log.length - 1], dAmt = Math.max(0, LL.total - (LL.pre || 0));
   if (isDebt && dAmt > 0) { var exd = debtFind(dName); LL.dbt = exd ? exd.n : dName; LL.dbtA = dAmt; LL.payType = ''; debtPut(LL.dbt, dAmt, 'فاتورة ' + devName + ' — ' + dshort(LL.at) + ' ' + fmt12(LL.at)); }
   S.undo={id:d.id,t:Date.now(),ms:ms,n:d.name,tot:Math.max(0,tc+dc-ds),dbt:LL.dbt?{n:LL.dbt,a:LL.dbtA}:null,dev:JSON.parse(JSON.stringify(d))};
-  d.start = 0; d.items = {}; d.limit = 0; d.lb = 0; d.mode = 0; d.m0 = 0; d.segs = []; d.tr = null; d.lg = null; d.pa = 0; d.paid = 0; d.paidCash = 0;
+  d.start = 0; d.items = {}; d.limit = 0; d.lb = 0; d.mode = 0; d.m0 = 0; d.segs = []; d.tr = null; d.lg = null; d.pa = 0; d.paid = 0; d.paidCash = 0; d.fv = 0;
   save(); hide(); render(); undoBar();
 }
 
@@ -1139,7 +1153,7 @@ function fr(l,h){return '<div class="er"><span style="flex:2">'+l+'</span><div s
 function cr(k,l){return fr(l,'<input type="color" id="k_'+k+'" value="'+S.cfg.c[k]+'" oninput="prev()" style="padding:0;height:32px">')}
 function openSet(){inSet=1;var c=S.cfg,b='';
 if(stab=='t'){
-b='<div class="sec">الأجهزة (الاسم / سينجل 2 لاعبين / مالتي 4 لاعبين، 0 = مفيش مالتي)</div>'+S.devices.map(function(d,i){return '<div class="er"><input id="dn'+i+'" value="'+esc(d.name)+'"><input id="dr'+i+'" type="number" value="'+d.rate+'" style="max-width:70px"><input id="d2'+i+'" type="number" value="'+(d.rate2||0)+'" style="max-width:70px"><button onclick="delDev('+i+')">🗑</button></div>'}).join('')+'<button onclick="addDev()">+ جهاز</button>'+
+b='<div class="sec">الأجهزة (الاسم / سينجل 2 لاعبين / مالتي 4 لاعبين، 0 = مفيش مالتي)</div>'+S.devices.map(function(d,i){return '<div class="er"><input id="dn'+i+'" value="'+esc(d.name)+'"><input id="dr'+i+'" type="number" value="'+d.rate+'" style="max-width:70px"><input id="d2'+i+'" type="number" value="'+(d.rate2||0)+'" style="max-width:70px"><label class="st" style="white-space:nowrap;display:flex;align-items:center;gap:2px"><input type="checkbox" id="df'+i+'"'+(d.fl?' checked':'')+(d.start>0?' disabled':'')+'>متنقل</label><button onclick="delDev('+i+')">🗑</button></div>'}).join('')+'<button onclick="addDev()">+ جهاز</button>'+
 '<div class="sec">الوقت والحساب</div>'+
 fr('مدة افتراضية بالدقايق (0 = مفتوح)','<input id="s_dl" type="number" min="0" value="'+c.deflim+'">')+
 fr('تقريب الحساب','<select id="s_r">'+opt(1,'لأقرب 1',c.round)+opt(5,'لأقرب 5',c.round)+opt(10,'لأقرب 10',c.round)+'</select>')+
@@ -1174,7 +1188,7 @@ show('<h2>⚙️ الإعدادات</h2><div class="tabs">'+[['t','⏱ الأج�
 '<div style="display:flex;gap:8px;margin-top:14px;position:sticky;bottom:0;background:var(--card);padding:8px 0"><button class="p" style="flex:1" onclick="saveSet()">حفظ</button><button onclick="canc()">إلغاء</button></div>')}
 function readSet(){var c=S.cfg;
 if(stab=='t'){c.deflim=+g('s_dl').value||0;c.resWarn=Math.max(0,+g('s_rw').value||0);c.rAuto=g('s_ra').checked?1:0;c.round=+g('s_r').value;c.min=+g('s_mn').value||0;c.sound=g('s_so').checked?1:0;c.snd=+g('s_sn').value||0;c.repeat=+g('s_rp').value;
-S.devices.forEach(function(d,i){d.name=g('dn'+i).value||d.name;d.rate=+g('dr'+i).value||0;d.rate2=+g('d2'+i).value||0})}
+S.devices.forEach(function(d,i){d.name=g('dn'+i).value||d.name;d.rate=+g('dr'+i).value||0;d.rate2=+g('d2'+i).value||0;if(g('df'+i)&&!g('df'+i).disabled){d.fl=g('df'+i).checked?1:0;if(d.fl)d.fv=0}});S.devices.forEach(function(d){if(d.fv&&!(d.start>0)){var f=find(d.fv);if(!f||!f.fl)d.fv=0}})}
 else if(stab=='m'){var nm=[];S.menu.forEach(function(m,i){var n=g('mn'+i).value.trim();if(n){var o={n:n,p:+g('mp'+i).value||0,k:g('mk'+i).value};if(m.rc)o.rc=m.rc;nm.push(o)}});S.menu=nm}
 else if(stab=='x'){var nx=[];S.xmenu.forEach(function(m,i){var n=g('xn'+i).value.trim();if(n){var o={n:n,p:+g('xp'+i).value||0,k:g('xk'+i).value};if(m.rc)o.rc=m.rc;nx.push(o)}});S.xmenu=nx}
 else if(stab=='a'){S.devices.forEach(function(d,i){d.ic=g('di'+i).value.trim()||'🎮';var e=g('dc'+i);d.col=e.dataset.s?e.value:''});
@@ -1644,7 +1658,7 @@ function ago(t){if(!t)return '—';var s=Math.max(0,Math.round((Date.now()-t)/10
  return s<60?'منذ '+s+' ثانية':s<3600?'منذ '+Math.round(s/60)+' دقيقة':s<86400?'منذ '+Math.round(s/3600)+' ساعة':'منذ '+Math.round(s/86400)+' يوم'}
 function qsum(){var e=g('qsum');if(!e)return;if(!cro()||!S||!S.devices){e.style.display='none';return}
  var run=[],live=0,cu=C();
- S.devices.forEach(function(d){if(d.start>0){var el=nw(d)-d.start,c=timeCost(d,el)+drinksCost(d);run.push('<div class="row" style="padding:2px 0"><span>🎮 '+esc(d.name)+' <span class="st" style="direction:ltr;display:inline-block">'+fmt(el)+'</span></span><b>'+c+' '+cu+'</b></div>');live+=c}});
+ S.devices.forEach(function(d){if(d.start>0){var el=nw(d)-d.start,c=timeCost(d,el)+drinksCost(d);run.push('<div class="row" style="padding:2px 0"><span>🎮 '+esc(dname(d))+' <span class="st" style="direction:ltr;display:inline-block">'+fmt(el)+'</span></span><b>'+c+' '+cu+'</b></div>');live+=c}});
  var cl=sumOf(S.log||[]);
  e.style.display='block';
  e.innerHTML='<div class="row"><span>💰 إيراد اليوم لحد دلوقتي</span><b style="font-size:1.3em;color:var(--ok)">'+(cl+live)+' '+cu+'</b></div>'
